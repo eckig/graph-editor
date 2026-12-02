@@ -303,12 +303,25 @@ public class GeometryUtils
      */
     public static double roundToGridSpacing(final GraphEditorProperties pProperties, final double pValue)
     {
-        if (pProperties == null || !pProperties.isSnapToGridOn())
+        if (pProperties == null || !pProperties.canSnapToGrid())
         {
             return pValue;
         }
         final double spacing = pProperties.getGridSpacing();
-        return spacing * Math.round(pValue / spacing);
+        if (!Double.isFinite(pValue))
+        {
+            return pValue;
+        }
+
+        final double multiple = pValue / spacing;
+        if (Math.abs(multiple) <= 0x1.0p52)
+        {
+            return spacing * Math.round(multiple);
+        }
+
+        // IEEEremainder chooses the nearest multiple without overflowing when
+        // value / spacing exceeds the precisely representable integer range.
+        return pValue - Math.IEEEremainder(pValue, spacing);
     }
 
     /**

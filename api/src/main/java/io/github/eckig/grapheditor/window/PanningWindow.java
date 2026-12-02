@@ -3,11 +3,11 @@ package io.github.eckig.grapheditor.window;
 
 import io.github.eckig.grapheditor.utils.GraphEventManager;
 import io.github.eckig.grapheditor.window.skin.PanningWindowScrollPaneSkin;
-import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
-import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.ReadOnlyDoubleProperty;
+import javafx.beans.property.ReadOnlyDoubleWrapper;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ObservableList;
 import javafx.event.EventHandler;
@@ -16,7 +16,6 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Cursor;
-import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ButtonBase;
@@ -48,7 +47,7 @@ public class PanningWindow extends Region
     // zoom
     private static final float SCALE_MIN = 0.25f;
     private static final float SCALE_MAX = 2.0f;
-    private final DoubleProperty zoom = new SimpleDoubleProperty(1);
+    private final ReadOnlyDoubleWrapper zoom = new ReadOnlyDoubleWrapper(1);
     private final Scale scale = new Scale();
 
     /**
@@ -447,6 +446,9 @@ public class PanningWindow extends Region
             final var x = scrollPane.getHvalue();
             final var y = scrollPane.getVvalue();
             zoom.set(newZoomLevel);
+            // The skin caches the scaled content size for scrollbar geometry. The
+            // transform itself does not invalidate that cache's layout bounds.
+            scrollPane.requestLayout();
             scrollTo(new Point2D(x, y));
         }
     }
@@ -457,6 +459,14 @@ public class PanningWindow extends Region
     public double getZoom()
     {
         return zoom.get();
+    }
+
+    /**
+     * @return a read-only property tracking the current zoom factor
+     */
+    public ReadOnlyDoubleProperty zoomProperty()
+    {
+        return zoom.getReadOnlyProperty();
     }
 
     private static double constrainZoom(final double pZoom)
@@ -489,9 +499,9 @@ public class PanningWindow extends Region
     protected void setContent(final Region pContent)
     {
         final var oldContent = scrollPane.getContent();
-        if (oldContent instanceof Group g)
+        if (oldContent != null)
         {
-            g.getChildren().forEach(n -> n.getTransforms().remove(scale));
+            oldContent.getTransforms().remove(scale);
         }
 
         if (pContent != null)

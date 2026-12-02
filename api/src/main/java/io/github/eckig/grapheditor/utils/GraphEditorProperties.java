@@ -245,11 +245,17 @@ public class GraphEditorProperties implements GraphEventManager
     /**
      * Checks if snap-to-grid is on.
      *
-     * @return {@code true} if snap-to-grid is on, {@code false} if not
+     * @return the configured snap-to-grid preference, independent of grid spacing
      */
     public boolean isSnapToGridOn()
     {
         return snapToGrid.get();
+    }
+
+    boolean canSnapToGrid()
+    {
+        final double spacing = getGridSpacing();
+        return isSnapToGridOn() && Double.isFinite(spacing) && spacing > 0.0;
     }
 
     /**

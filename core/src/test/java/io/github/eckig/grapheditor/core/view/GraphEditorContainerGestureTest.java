@@ -3,6 +3,8 @@ package io.github.eckig.grapheditor.core.view;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.After;
@@ -23,8 +25,14 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
+import javafx.scene.paint.Paint;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.transform.Scale;
 import javafx.stage.Stage;
 
 /**
@@ -162,6 +170,50 @@ public class GraphEditorContainerGestureTest {
         assertEquals("middle-drag must not select", 0, selectionSize());
         assertNotEquals("middle-drag must pan", 0.0, delta.getX(), 1e-9);
         assertNotEquals("middle-drag must pan", 0.0, delta.getY(), 1e-9);
+    }
+
+    @Test
+    public void removedEditorIsDetachedAndCanBeReused()
+    {
+        final GraphEditor first = new DefaultGraphEditor();
+        final GraphEditor second = new DefaultGraphEditor();
+        final Region firstView = first.getView();
+        final Region secondView = second.getView();
+
+        container.setGraphEditor(first);
+        assertEquals("attached editor owns the window scale", 1,
+                firstView.getTransforms().stream().filter(Scale.class::isInstance).count());
+
+        container.setGraphEditor(second);
+        firstView.layout();
+        assertFalse("replaced view must not retain the window scale",
+                firstView.getTransforms().stream().anyMatch(Scale.class::isInstance));
+        final double detachedScale = firstView.getLocalToSceneTransform().getMxx();
+        final Node grid = firstView.getChildrenUnmodifiable().getFirst();
+        final Rectangle verticalGrid = (Rectangle) ((Parent) grid).getChildrenUnmodifiable().getFirst();
+        final Paint detachedTile = verticalGrid.getFill();
+
+        container.setZoom(2);
+        stage.getScene().getRoot().layout();
+        firstView.layout();
+        assertEquals("zooming the old window must not scale a removed view", detachedScale,
+                firstView.getLocalToSceneTransform().getMxx(), 0.0);
+        assertSame("zooming the old window must not repaint the detached grid", detachedTile,
+                verticalGrid.getFill());
+
+        container.setGraphEditor(null);
+        assertFalse("cleared view must not retain the window scale",
+                secondView.getTransforms().stream().anyMatch(Scale.class::isInstance));
+        final ScrollPane scrollPane = container.getChildrenUnmodifiable().stream()
+                .filter(ScrollPane.class::isInstance)
+                .map(ScrollPane.class::cast)
+                .findFirst().orElseThrow();
+        assertNull("clearing the editor must clear scroll content", scrollPane.getContent());
+
+        container.setGraphEditor(first);
+        assertSame("a removed editor can be reused", firstView, scrollPane.getContent());
+        assertEquals("reused editor gets one window scale", 1,
+                firstView.getTransforms().stream().filter(Scale.class::isInstance).count());
     }
 
     // --------------------------------------------------------- accessibility

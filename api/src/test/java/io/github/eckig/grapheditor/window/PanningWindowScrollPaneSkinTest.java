@@ -11,7 +11,9 @@ import org.junit.Test;
 import io.github.eckig.grapheditor.utils.JavaFXThreadingRule;
 import javafx.event.Event;
 import javafx.geometry.Point2D;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Scene;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -175,6 +177,26 @@ public class PanningWindowScrollPaneSkinTest {
                 ScrollEvent.VerticalTextScrollUnits.NONE, 0, 0, null));
 
         assertTrue("a positive scroll delta must zoom in, got " + window.getZoom(), window.getZoom() > before);
+    }
+
+    @Test
+    public void directZoomAtOriginUpdatesScrollbarGeometry()
+    {
+        window.scrollTo(Point2D.ZERO);
+        stage.getScene().getRoot().layout();
+
+        window.setZoom(2.0);
+        stage.getScene().getRoot().layout();
+
+        final ScrollBar horizontal = (ScrollBar) scrollPane().queryAccessibleAttribute(
+                AccessibleAttribute.HORIZONTAL_SCROLLBAR);
+        final double expected = scrollPane().getViewportBounds().getWidth() / (CONTENT_WIDTH * 2.0);
+        assertEquals("scrollbar geometry must use the directly assigned zoom", expected,
+                horizontal.getVisibleAmount(), 1e-6);
+        assertEquals("direct zoom at the origin must stay at the left edge", 0.0,
+                window.getScrollPosition().getX(), 1e-9);
+        assertEquals("direct zoom at the origin must stay at the top edge", 0.0,
+                window.getScrollPosition().getY(), 1e-9);
     }
 
     // ------------------------------------------------- keyboard reachability

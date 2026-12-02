@@ -15,7 +15,6 @@ import io.github.eckig.grapheditor.utils.GraphEditorProperties;
 import io.github.eckig.grapheditor.window.PanningWindow;
 import javafx.beans.InvalidationListener;
 import javafx.geometry.Rectangle2D;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 
@@ -57,7 +56,7 @@ public class GraphEditorView extends Region
     private final Pane mConnectionLayer = new Pane();
 
     private final GraphEditorGrid mGrid = new GraphEditorGrid();
-    private final InvalidationListener mGridListener = _ -> resizeRelocateGrid();
+    private final InvalidationListener mGridListener = _ -> updateGridZoomAndViewport();
     private final SelectionBox mSelectionBox = new SelectionBox();
     private final GraphEditorProperties mEditorProperties;
 
@@ -77,6 +76,14 @@ public class GraphEditorView extends Region
         setMinSize(GraphEditorProperties.DEFAULT_MIN_WIDTH, GraphEditorProperties.DEFAULT_MIN_HEIGHT);
 
         initializeLayers();
+        localToSceneTransformProperty().addListener(_ ->
+                mGrid.setViewport(mParent == null ? null : mParent.getViewportBounds()));
+        boundsInParentProperty().addListener(_ ->
+                mGrid.setViewport(mParent == null ? null : mParent.getViewportBounds()));
+        translateXProperty().addListener(_ ->
+                mGrid.setViewport(mParent == null ? null : mParent.getViewportBounds()));
+        translateYProperty().addListener(_ ->
+                mGrid.setViewport(mParent == null ? null : mParent.getViewportBounds()));
 
         mEditorProperties = pEditorProperties;
 
@@ -278,38 +285,20 @@ public class GraphEditorView extends Region
     {
         final double width = getWidth();
         final double height = getHeight();
+        mGrid.resizeRelocate(0, 0, width, height);
+        mGrid.layout();
         mNodeLayer.resizeRelocate(0, 0, width, height);
         mConnectionLayer.resizeRelocate(0, 0, width, height);
         drawConnections();
     }
 
-    private ScrollPane findParent()
+    private void updateGridZoomAndViewport()
     {
-        var parent = getParent();
-        while (parent != null)
+        if (mParent != null)
         {
-            if (parent instanceof ScrollPane s)
-            {
-                return s;
-            }
-            parent = parent.getParent();
+            mGrid.setZoom(mParent.getZoom());
+            mGrid.setViewport(mParent.getViewportBounds());
         }
-        return null;
-    }
-
-    private void resizeRelocateGrid()
-    {
-        if (mParent == null)
-        {
-            return;
-        }
-        final var b = mParent.getViewportBounds();
-        final var s = mGrid.getGridSpacing();
-        final var w = snapSizeX((mParent.getWidth() + s) / mParent.getZoom());
-        final var h = snapSizeY((mParent.getHeight() + s) / mParent.getZoom());
-        final var x = b.getMinX() / mParent.getZoom();
-        final var y = b.getMinY() / mParent.getZoom();
-        mGrid.resizeRelocate(x % s + x * -1.0, y % s + y * -1.0, w, h);
     }
 
     /**
@@ -380,12 +369,19 @@ public class GraphEditorView extends Region
         if (mParent != null)
         {
             mParent.viewportBoundsProperty().removeListener(mGridListener);
+            mParent.zoomProperty().removeListener(mGridListener);
         }
         mParent = pWindow;
         if (mParent != null)
         {
             mParent.viewportBoundsProperty().addListener(mGridListener);
-            resizeRelocateGrid();
+            mParent.zoomProperty().addListener(mGridListener);
+            updateGridZoomAndViewport();
+        }
+        else
+        {
+            mGrid.setZoom(1);
+            mGrid.setViewport(null);
         }
     }
 }
