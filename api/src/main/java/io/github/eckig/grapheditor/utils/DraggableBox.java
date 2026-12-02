@@ -377,11 +377,11 @@ public class DraggableBox extends StackPane
     }
 
     /**
-     * @return {@link GraphEditorProperties#isSnapToGridOn()}
+     * @return whether this drag can use the configured snap spacing
      */
     protected boolean isSnapToGrid()
     {
-        return editorProperties != null && editorProperties.isSnapToGridOn();
+        return editorProperties != null && editorProperties.canSnapToGrid();
     }
 
     /**

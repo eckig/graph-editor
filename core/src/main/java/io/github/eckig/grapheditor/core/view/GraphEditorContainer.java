@@ -101,6 +101,7 @@ public class GraphEditorContainer extends PanningWindow
         if (editorView != null)
         {
             editorView.setOnRoutesChanged(null);
+            editorView.setPanningWindow(null);
             editorView = null;
         }
         super.setContent(pContent);
@@ -153,8 +154,10 @@ public class GraphEditorContainer extends PanningWindow
         }
         else
         {
+            setContent(null);
             minimap.setContent(null);
             minimap.setModel(null);
+            minimap.setSelectionManager(null);
             minimap.setSkinLookup(null);
         }
     }
